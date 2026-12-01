@@ -75,6 +75,7 @@ export default function Home() {
 
   const [darkMode, setDarkMode] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState("section-kpis");
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [kpis, setKpis] = useState<FleetKpis>({
@@ -167,6 +168,14 @@ export default function Home() {
 
   const hasRightPanel = caps.showDispatch || role === "client";
 
+  const handleSelectSection = useCallback((sectionId: string) => {
+    setActiveSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
   // ── Loading screen ─────────────────────────────────────────────────────────
 
   if (loading) {
@@ -207,7 +216,13 @@ export default function Home() {
       }`}
     >
       {/* Sidebar */}
-      <Sidebar darkMode={darkMode} currentUser={currentUser} role={role} />
+      <Sidebar
+        darkMode={darkMode}
+        currentUser={currentUser}
+        role={role}
+        activeSection={activeSection}
+        onSelectSection={handleSelectSection}
+      />
 
       {/* Content column */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -236,7 +251,13 @@ export default function Home() {
             >
               {/* KPI Grid */}
               {caps.showKpis && (
-                <KpiGrid darkMode={darkMode} kpis={kpis} compact={role === "driver"} />
+                <div id="section-kpis">
+                  <KpiGrid
+                    darkMode={darkMode}
+                    kpis={kpis}
+                    compact={role === "driver"}
+                  />
+                </div>
               )}
 
               {/* Driver status banner */}
@@ -259,21 +280,30 @@ export default function Home() {
               )}
 
               {/* Analytics dashboard */}
-              {caps.showAnalytics && <AnalyticsDashboard darkMode={darkMode} />}
+              {caps.showAnalytics && (
+                <div id="section-analytics">
+                  <AnalyticsDashboard darkMode={darkMode} />
+                </div>
+              )}
 
               {/* Vehicle table — admin / manager only */}
               {(role === "admin" || role === "manager") && (
-                <VehicleTable darkMode={darkMode} role={role} />
+                <div id="section-fleet">
+                  <VehicleTable darkMode={darkMode} role={role} />
+                </div>
               )}
 
               {/* Order table — admin / manager only */}
               {(role === "admin" || role === "manager") && (
-                <OrderTable darkMode={darkMode} />
+                <div id="section-orders">
+                  <OrderTable darkMode={darkMode} />
+                </div>
               )}
 
               {/* Fleet map */}
               {caps.showFleetMap && (
                 <div
+                  id="section-map"
                   className={`rounded-3xl overflow-hidden border h-[500px] transition-all duration-300 ${
                     darkMode
                       ? "border-white/[0.05] bg-[#0D0D0D]"
@@ -291,11 +321,11 @@ export default function Home() {
 
             {/* ── Right panel (3 cols) ──────────────────────────────────── */}
             {role === "client" ? (
-              <div style={{ gridColumn: "span 3 / span 3" }}>
+              <div id="section-dispatch" style={{ gridColumn: "span 3 / span 3" }}>
                 <ClientTrackingPanel darkMode={darkMode} />
               </div>
             ) : caps.showDispatch ? (
-              <div style={{ gridColumn: "span 3 / span 3" }}>
+              <div id="section-dispatch" style={{ gridColumn: "span 3 / span 3" }}>
                 <DispatchPanel
                   darkMode={darkMode}
                   selectedVehicle={selectedVehicle}

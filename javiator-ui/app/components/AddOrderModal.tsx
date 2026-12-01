@@ -24,6 +24,45 @@ type Props = {
 };
 
 
+const BENGALURU_PRESETS = [
+  {
+    label: "Silk Board → Whitefield",
+    customer_name: "ITPL Express Cargo",
+    pickup_lat: "12.9177",
+    pickup_lng: "77.6238",
+    drop_lat: "12.9698",
+    drop_lng: "77.7499",
+    weight: "350",
+  },
+  {
+    label: "Electronic City → Koramangala",
+    customer_name: "E-City Tech Freight",
+    pickup_lat: "12.8452",
+    pickup_lng: "77.6602",
+    drop_lat: "12.9352",
+    drop_lng: "77.6245",
+    weight: "240",
+  },
+  {
+    label: "Peenya → Hebbal",
+    customer_name: "Peenya Industrial Supply",
+    pickup_lat: "13.0285",
+    pickup_lng: "77.5197",
+    drop_lat: "13.0358",
+    drop_lng: "77.5970",
+    weight: "480",
+  },
+  {
+    label: "Indiranagar → Majestic",
+    customer_name: "CBD Retail Hub",
+    pickup_lat: "12.9784",
+    pickup_lng: "77.6408",
+    drop_lat: "12.9767",
+    drop_lng: "77.5713",
+    weight: "150",
+  },
+];
+
 export default function AddOrderModal({
 
   darkMode,
@@ -261,6 +300,41 @@ export default function AddOrderModal({
 
           </button>
 
+        </div>
+
+        {/* ================================================= */}
+        {/* PRESET ROUTES */}
+        {/* ================================================= */}
+
+        <div
+          className={`px-6 pt-5 pb-1 flex flex-wrap items-center gap-2 ${
+            darkMode ? "text-[#A1A1AA]" : "text-[#6B7280]"
+          }`}
+        >
+          <span className="text-xs font-medium mr-1">Bengaluru presets:</span>
+          {BENGALURU_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() =>
+                setForm({
+                  customer_name: preset.customer_name,
+                  pickup_lat: preset.pickup_lat,
+                  pickup_lng: preset.pickup_lng,
+                  drop_lat: preset.drop_lat,
+                  drop_lng: preset.drop_lng,
+                  weight: preset.weight,
+                })
+              }
+              className={`px-2.5 py-1 rounded-xl text-xs border transition-colors ${
+                darkMode
+                  ? "bg-[#151515] border-white/[0.08] text-[#E4E4E7] hover:bg-[#1E1E1E]"
+                  : "bg-[#F8FAFC] border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F6]"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
         </div>
 
         {/* ================================================= */}

@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  Truck,
-  Package,
   Activity,
   BarChart3,
+  BrainCircuit,
   LogOut,
   MapPinned,
-  BrainCircuit,
+  Package,
+  Truck,
 } from "lucide-react";
 
 import { logout } from "@/services/auth";
@@ -22,12 +22,14 @@ type SidebarProps = {
   darkMode: boolean;
   currentUser: CurrentUser | null;
   role: UserRole;
+  activeSection: string;
+  onSelectSection: (sectionId: string) => void;
 };
 
 type NavItem = {
+  id: string;
   icon: typeof Truck;
   label: string;
-  active: boolean;
   roles: UserRole[];
 };
 
@@ -35,42 +37,44 @@ export default function Sidebar({
   darkMode,
   currentUser,
   role,
+  activeSection,
+  onSelectSection,
 }: SidebarProps) {
   const navItems: NavItem[] = [
     {
-      icon: Truck,
-      active: true,
-      label: "Fleet",
+      id: "section-kpis",
+      icon: Activity,
+      label: "Live KPIs",
       roles: ["admin", "manager", "driver"],
     },
     {
-      icon: Package,
-      active: false,
-      label: "Orders",
-      roles: ["admin", "manager", "driver", "client"],
-    },
-    {
-      icon: MapPinned,
-      active: false,
-      label: "Tracking",
-      roles: ["admin", "manager", "client"],
-    },
-    {
+      id: "section-analytics",
       icon: BarChart3,
-      active: false,
-      label: "Analytics",
+      label: "Analytics & ML",
       roles: ["admin", "manager"],
     },
     {
-      icon: BrainCircuit,
-      active: false,
-      label: "AI Ops",
-      roles: ["admin"],
+      id: "section-fleet",
+      icon: Truck,
+      label: "Fleet",
+      roles: ["admin", "manager"],
     },
     {
-      icon: Activity,
-      active: false,
-      label: "Live",
+      id: "section-orders",
+      icon: Package,
+      label: "Orders",
+      roles: ["admin", "manager"],
+    },
+    {
+      id: "section-map",
+      icon: MapPinned,
+      label: "Live Map",
+      roles: ["admin", "manager", "driver", "client"],
+    },
+    {
+      id: "section-dispatch",
+      icon: BrainCircuit,
+      label: "AI Ops & Copilot",
       roles: ["admin", "manager", "driver"],
     },
   ];
@@ -107,16 +111,18 @@ export default function Sidebar({
       </div>
 
       <nav className="flex flex-col gap-2 flex-1 w-full px-3">
-        {visibleNav.map((item, index) => {
+        {visibleNav.map((item) => {
           const Icon = item.icon;
+          const isActive = activeSection === item.id;
 
           return (
             <button
-              key={index}
+              key={item.id}
               type="button"
               title={item.label}
+              onClick={() => onSelectSection(item.id)}
               className={`group relative w-full h-[52px] rounded-2xl flex items-center justify-center transition-all duration-200 ${
-                item.active
+                isActive
                   ? darkMode
                     ? "bg-[#151515] text-[#FAFAFA] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                     : "bg-[#111111] text-white border border-black/5 shadow-sm"
@@ -125,7 +131,7 @@ export default function Sidebar({
                     : "text-[#6B7280] border border-transparent hover:bg-[#F3F4F6] hover:text-[#111827]"
               }`}
             >
-              {item.active && (
+              {isActive && (
                 <span
                   className={`absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full ${
                     darkMode ? "bg-[#FAFAFA]" : "bg-[#111827]"
@@ -182,7 +188,7 @@ export default function Sidebar({
 
         <button
           type="button"
-          onClick={logout}
+          onClick={() => void logout()}
           title="Sign out"
           className={`mt-4 w-full h-[42px] rounded-xl border flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 ${
             darkMode

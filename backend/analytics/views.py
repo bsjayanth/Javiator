@@ -1,8 +1,10 @@
 from django.db.models import Avg, Count, Q, Sum
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdminOrManager
+from analytics.copilot import ask_operations_copilot, generate_live_insights
 from dispatch.ml.eta_model import get_model_metrics
 from dispatch.optimizer import get_last_optimization_summary
 from dispatch.routing import get_route_cache_stats
@@ -207,3 +209,23 @@ def model_metrics(request):
             "routing_cache": get_route_cache_stats(),
         }
     )
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminOrManager])
+def live_insights(request):
+    """Return live structured operational insights computed from PostgreSQL telemetry."""
+    return Response(generate_live_insights())
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminOrManager])
+def operations_copilot(request):
+    """Answer an operations question grounded in live database telemetry."""
+    question = request.data.get("question", "")
+    if not isinstance(question, str) or not question.strip():
+        return Response(
+            {"error": "A non-empty question is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return Response(ask_operations_copilot(question), status=status.HTTP_200_OK)

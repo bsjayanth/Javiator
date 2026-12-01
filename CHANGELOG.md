@@ -6,17 +6,21 @@ All notable milestones in the development of Javiator, aligned with the reposito
 
 ## [Unreleased]
 
-- Live PostgreSQL-backed analytics aggregations and restored Recharts visualizations
-- DB-grounded AI Operations Copilot (free-tier LLM API with deterministic telemetry anomaly fallback)
-- Automated Django test suite and GitHub Actions CI
-- Seeded demo accounts, one-click demo login, and free-tier Render deployment setup
+- Optional PostGIS spatial radius queries for city-scale fleets
+- Optional Playwright browser E2E test suite
 
 ---
 
-## 2026-11 — ML ETA Intelligence, Global Optimizer, JWT WebSockets & Cloud Readiness
+## 2026-11 — Full-Stack AI Intelligence, Analytics, Automated Tests & Free-Tier Deployment Readiness
 
-- **JWT Logout Blacklisting:** Added `POST /api/users/logout/` to blacklist refresh tokens server-side on sign-out, returned user `role` from `/api/users/login/`, and wired `javiator-ui/services/auth.ts` to revoke tokens before clearing local session state.
-- **Global Dispatch Optimizer & UI Controls (`194c137`, `f8d55fa`):** Added `backend/dispatch/optimizer.py` with `scipy.optimize.linear_sum_assignment` (Hungarian algorithm) over an ML-informed multi-factor cost matrix, greedy nearest-vehicle baseline benchmarking (`POST /api/orders/optimize-dispatch/`), and precedence-preserving multi-stop 2-opt route sequencing; surfaced ML delay-risk badges, dispatch scores, **Optimize Batch**, and **Step GPS** controls in `OrderTable` and `DispatchPanel`.
+- **Tests, Demo UX, CI & Free Render Blueprint:**
+  - Added 14 automated Django tests across `accounts`, `dispatch`, `analytics`, and `orders` covering RBAC, JWT refresh/logout blacklisting, `seed_demo` idempotency, ML ETA baseline-beat, Hungarian vs. greedy savings, multi-stop 2-opt precedence, route caching, alert deduplication, SQL analytics, and Copilot fallback.
+  - Resolved all remaining React 19 ESLint errors across `FleetMap`, `VehicleTable`, `NotificationCenter`, and `ActivityFeed`.
+  - Added idempotent `python manage.py seed_demo` command, one-click demo role sign-in with `/healthz/` wake-up status on `/login`, Bengaluru route presets in `AddOrderModal`, and working Sidebar section navigation.
+  - Hardened `backend/Dockerfile` (`python:3.11-slim`, non-root user, build-time ML model training, Daphne entrypoint via `start.sh`, `HEALTHCHECK`), added `.github/workflows/ci.yml`, and added `render.yaml` free-tier Blueprint.
+- **Live SQL Analytics & DB-Grounded Operations Copilot (`13def58`, `1540680`):** Replaced hardcoded dashboard metrics with real Django ORM aggregations (`Count`, `Avg`, `Sum`, `Q`), restored Recharts visualizations and driver leaderboard in `AnalyticsDashboard`, and replaced static `AIinsights` copy with a live DB-grounded Operations Copilot (`GET /api/analytics/insights/`, `POST /api/analytics/copilot/`) supporting optional free-tier Gemini API with deterministic telemetry fallback.
+- **JWT Logout Blacklisting (`9fda5c9`, `833eedf`):** Added `POST /api/users/logout/` refresh-token blacklisting, returned user `role` on login, and wired client logout revocation in `javiator-ui/services/auth.ts`.
+- **Global Dispatch Optimizer & UI Controls (`194c137`, `f8d55fa`):** Added `backend/dispatch/optimizer.py` with `scipy.optimize.linear_sum_assignment` (Hungarian algorithm), greedy baseline benchmarking (`POST /api/orders/optimize-dispatch/`), and precedence-preserving multi-stop 2-opt route sequencing; surfaced ML delay-risk badges, dispatch scores, **Optimize Batch**, and **Step GPS** controls in `OrderTable` and `DispatchPanel`.
 - **Predictive ETA & Delay-Risk ML Pipeline (`db4514c`, `3b94b04`):** Added reproducible synthetic Bengaluru corridor training data and a `scikit-learn` `GradientBoostingRegressor` (`python manage.py train_eta_model`), achieving 4.51 min held-out MAE vs. 14.89 min naive baseline (69.7% reduction, R² = 0.9644); integrated live ML ETA & risk inference into dispatch, tracking, `OrderSerializer`, and `GET /api/analytics/model-metrics/`.
 - **Event-Driven Dispatch, Caching & Free-Tier Mode (`7cd069a`):** Added thread-safe LRU OpenRouteService route caching, deduplicated operational alerts, event-driven order dispatch (`FREE_TIER_DEMO_MODE`), manual `POST /api/orders/<id>/dispatch/`, deterministic `POST /api/fleet/tick/`, clustered-order completion fixes, and consolidated Celery Beat schedules.
 - **Authenticated Real-Time WebSockets (`9f90fc0`):** Added Channels `JWTAuthMiddleware` (`?token=<jwt>`, `4401` rejection for anonymous/invalid sockets), fixed `OrderConsumer` group name mismatch (`orders` → `order_tracking`), added `fleetSocket.ts` with reconnect backoff, and connected `FleetMap` to live `ws/fleet/` updates.

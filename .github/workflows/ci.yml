@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Django + ML + Optimizer Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: sqlite:///:memory:
+      CHANNEL_LAYER_BACKEND: memory
+      DEBUG: "True"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Train & evaluate scikit-learn ETA model
+        run: python manage.py train_eta_model
+
+      - name: Run automated Django test suite
+        run: python manage.py test accounts dispatch analytics orders -v 2
+
+  frontend:
+    name: Frontend (Next.js Typecheck, Lint & Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: javiator-ui
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: javiator-ui/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Production Next.js build
+        run: npm run build

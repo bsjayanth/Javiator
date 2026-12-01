@@ -1,0 +1,69 @@
+# Render Free-Tier Blueprint for Javiator (Portfolio Demo)
+#
+# Free-tier notes (verified against official Render docs):
+# - Free Web Services have 512 MB RAM, ~0.1 CPU, support WebSockets (wss://),
+#   and spin down after 15 minutes of inactivity (~30-50s cold start).
+# - Render Free does not include Background Workers; FREE_TIER_DEMO_MODE=true
+#   runs inline event-driven dispatch and on-demand /api/fleet/tick/ steps
+#   inside the single ASGI service with CHANNEL_LAYER_BACKEND=memory.
+# - Render Free PostgreSQL databases expire 30 days after creation. For a
+#   permanent CV link without 30-day recreation, replace DATABASE_URL with an
+#   external non-expiring free PostgreSQL URL (e.g., Neon Free) and remove the
+#   `databases:` block below.
+
+services:
+  - type: web
+    name: javiator-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz/
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://javiator-ui.onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://javiator-ui.onrender.com,https://javiator-api.onrender.com"
+      - key: CHANNEL_LAYER_BACKEND
+        value: "memory"
+      - key: FREE_TIER_DEMO_MODE
+        value: "True"
+      - key: ALLOW_SYNTHETIC_ROUTE_FALLBACK
+        value: "True"
+      - key: AUTO_SEED_DEMO
+        value: "True"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: javiator-db
+          property: connectionString
+      - key: ORS_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: "gemini-2.5-flash"
+
+  - type: web
+    name: javiator-ui
+    runtime: node
+    plan: free
+    rootDir: javiator-ui
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_PUBLIC_API_URL
+        value: "https://javiator-api.onrender.com"
+
+databases:
+  - name: javiator-db
+    plan: free
+    databaseName: javiator
+    user: javiator

@@ -3,8 +3,6 @@
 import {
   useEffect,
   useState,
-  useRef,
-  useMemo,
 } from "react";
 
 import dynamic from "next/dynamic";
@@ -205,34 +203,17 @@ export default function FleetMap({
 
 }: FleetMapProps) {
 
-  const [mounted, setMounted] =
-    useState(false);
-
   const [vehicles, setVehicles] =
     useState<Vehicle[]>([]);
 
   const [orders, setOrders] =
     useState<Order[]>([]);
 
-  const [focusedVehicle, setFocusedVehicle] =
-    useState<Vehicle | null>(null);
-
-  const previousPositions = useRef<
-    Record<number, [number, number]>
-  >({});
+  const [previousPositions, setPreviousPositions] =
+    useState<Record<number, [number, number]>>({});
 
   // =====================================================
-  // 🚀 MOUNT FIX
-  // =====================================================
-
-  useEffect(() => {
-
-    setMounted(true);
-
-  }, []);
-
-  // =====================================================
-  // 🚀 POSITION
+  // POSITION
   // =====================================================
 
   const getVehiclePosition = (
@@ -263,69 +244,37 @@ export default function FleetMap({
     ];
   };
 
-  // =====================================================
-  // 🚀 FETCH DATA
-  // =====================================================
-
-  const fetchVehicles =
-    async () => {
-
-      try {
-
-        const data =
-          await apiFetch(
-            "/api/fleet/vehicles/"
-          );
-
-        setVehicles(
-          Array.isArray(data)
-            ? data
-            : []
-        );
-
-      } catch (error) {
-
-        console.error(
-          "Vehicle fetch error:",
-          error
-        );
-      }
-    };
-
-  const fetchOrders =
-    async () => {
-
-      try {
-
-        const data =
-          await apiFetch(
-            "/api/orders/"
-          );
-
-        setOrders(
-          Array.isArray(data)
-            ? data
-            : []
-        );
-
-      } catch (error) {
-
-        console.error(
-          "Orders fetch error:",
-          error
-        );
-      }
-    };
-
-  // =====================================================
-  // 🚀 INITIALIZE
-  // =====================================================
-
   useEffect(() => {
+    let cancelled = false;
 
-    fetchVehicles();
+    const syncFleetAndOrders = async () => {
+      try {
+        const [vehicleData, orderData] = await Promise.all([
+          apiFetch("/api/fleet/vehicles/"),
+          apiFetch("/api/orders/"),
+        ]);
 
-    fetchOrders();
+        if (cancelled) return;
+
+        const nextVehicles: Vehicle[] = Array.isArray(vehicleData)
+          ? vehicleData
+          : [];
+        setVehicles((prev) => {
+          const prevMap: Record<number, [number, number]> = {};
+          for (const v of prev) {
+            prevMap[v.id] = getVehiclePosition(v);
+          }
+          setPreviousPositions((old) => ({ ...old, ...prevMap }));
+          return nextVehicles;
+        });
+
+        setOrders(Array.isArray(orderData) ? orderData : []);
+      } catch (error) {
+        console.error("Map sync error:", error);
+      }
+    };
+
+    void syncFleetAndOrders();
 
     connectFleetSocket((payload) => {
       if (typeof payload.id !== "number") {
@@ -333,61 +282,37 @@ export default function FleetMap({
       }
       const updated = payload as unknown as Vehicle;
       setVehicles((prev) => {
-        const exists = prev.some((v) => v.id === updated.id);
-        if (exists) {
-          return prev.map((v) => (v.id === updated.id ? { ...v, ...updated } : v));
+        const existing = prev.find((v) => v.id === updated.id);
+        if (existing) {
+          setPreviousPositions((old) => ({
+            ...old,
+            [existing.id]: getVehiclePosition(existing),
+          }));
+          return prev.map((v) =>
+            v.id === updated.id ? { ...v, ...updated } : v
+          );
         }
         return [...prev, updated];
       });
     });
 
-    const interval =
-      setInterval(() => {
-
-        fetchVehicles();
-
-        fetchOrders();
-
-      }, 15000);
+    const interval = setInterval(() => {
+      void syncFleetAndOrders();
+    }, 15000);
 
     return () => {
+      cancelled = true;
       clearInterval(interval);
       disconnectFleetSocket();
     };
-
   }, []);
 
-  // =====================================================
-  // 🚀 SIDEBAR SYNC
-  // =====================================================
-
-  useEffect(() => {
-
-    if (!selectedVehicle)
-      return;
-
-    const latestVehicle =
-      vehicles.find(
-        (v) =>
-          v.id ===
-          selectedVehicle.id
-      );
-
-    if (latestVehicle) {
-
-      setSelectedVehicle(
-        latestVehicle
-      );
-
-      setFocusedVehicle(
-        latestVehicle
-      );
-    }
-
-  }, [vehicles]);
+  const focusedVehicle = selectedVehicle
+    ? vehicles.find((v) => v.id === selectedVehicle.id) ?? selectedVehicle
+    : null;
 
   // =====================================================
-  // 🚀 MAP THEME
+  // MAP THEME
   // =====================================================
 
   const mapTheme =
@@ -396,16 +321,7 @@ export default function FleetMap({
       : mapTokens.light;
 
   // =====================================================
-  // 🚀 SSR FIX
-  // =====================================================
-
-  if (!mounted) {
-
-    return null;
-  }
-
-  // =====================================================
-  // 🚀 UI
+  // UI
   // =====================================================
 
   return (
@@ -505,26 +421,14 @@ export default function FleetMap({
                   currentPosition
                 }
                 previousPosition={
-                  previousPositions
-                    .current[
-                    vehicle.id
-                  ] ||
-                  currentPosition
+                  previousPositions[vehicle.id] || currentPosition
                 }
                 duration={800}
                 keepAtCenter={false}
                 icon={truckIcon}
                 eventHandlers={{
-
                   click: () => {
-
-                    setSelectedVehicle(
-                      vehicle
-                    );
-
-                    setFocusedVehicle(
-                      vehicle
-                    );
+                    setSelectedVehicle(vehicle);
                   },
                 }}
               >

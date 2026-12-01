@@ -129,22 +129,33 @@ export default function VehicleTable({
   // =====================================================
 
   useEffect(() => {
+    if (!canViewFleet) return;
 
-    if (!canViewFleet)
-      return;
+    let cancelled = false;
+    const loadVehicles = async () => {
+      try {
+        const data = await apiFetch("/api/fleet/vehicles/");
+        if (!cancelled) {
+          setVehicles(Array.isArray(data) ? data : data.results || []);
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
 
-    fetchVehicles();
+    void loadVehicles();
+    const interval = setInterval(() => {
+      void loadVehicles();
+    }, 5000);
 
-    const interval =
-      setInterval(() => {
-
-        fetchVehicles();
-
-      }, 5000);
-
-    return () =>
+    return () => {
+      cancelled = true;
       clearInterval(interval);
-
+    };
   }, [canViewFleet]);
 
 

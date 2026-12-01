@@ -72,60 +72,39 @@ export default function ActivityFeed({
     useState(true);
 
   // =====================================================
-  // 🚀 FETCH NOTIFICATIONS
-  // =====================================================
-
-  const fetchNotifications =
-    async () => {
-
-      try {
-
-        const data =
-          await apiFetch(
-            "/api/notifications/"
-          );
-
-        const safeData =
-          Array.isArray(data)
-            ? data.slice(0, 8)
-            : [];
-
-        setNotifications(
-          safeData
-        );
-
-      } catch (err) {
-
-        console.error(
-          "Activity feed error:",
-          err
-        );
-
-        setNotifications([]);
-
-      } finally {
-
-        setLoading(false);
-      }
-    };
-
-  // =====================================================
   // 🚀 INITIAL LOAD
   // =====================================================
 
   useEffect(() => {
+    let cancelled = false;
 
-    fetchNotifications();
+    const loadFeed = async () => {
+      try {
+        const data = await apiFetch("/api/notifications/");
+        if (!cancelled) {
+          setNotifications(Array.isArray(data) ? data.slice(0, 8) : []);
+        }
+      } catch (err) {
+        console.error("Activity feed error:", err);
+        if (!cancelled) {
+          setNotifications([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
 
-    const interval =
-      setInterval(
-        fetchNotifications,
-        5000
-      );
+    void loadFeed();
+    const interval = setInterval(() => {
+      void loadFeed();
+    }, 5000);
 
-    return () =>
+    return () => {
+      cancelled = true;
       clearInterval(interval);
-
+    };
   }, []);
 
   // =====================================================

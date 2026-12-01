@@ -74,66 +74,6 @@ export default function NotificationCenter({
     useRef<HTMLDivElement>(null);
 
   // =====================================================
-  // 🚀 FETCH NOTIFICATIONS
-  // =====================================================
-
-  const fetchNotifications =
-    async () => {
-
-      try {
-
-        const data =
-          await apiFetch(
-            "/api/notifications/"
-          );
-
-        setNotifications(
-          Array.isArray(data)
-            ? data
-            : []
-        );
-
-      } catch (err) {
-
-        console.error(
-          "Notification fetch error:",
-          err
-        );
-
-      } finally {
-
-        setLoading(false);
-      }
-    };
-
-  // =====================================================
-  // 🚀 FETCH UNREAD COUNT
-  // =====================================================
-
-  const fetchUnreadCount =
-    async () => {
-
-      try {
-
-        const data =
-          await apiFetch(
-            "/api/notifications/unread-count/"
-          );
-
-        setUnreadCount(
-          data?.unread_count || 0
-        );
-
-      } catch (err) {
-
-        console.error(
-          "Unread count error:",
-          err
-        );
-      }
-    };
-
-  // =====================================================
   // 🚀 MARK ALL READ
   // =====================================================
 
@@ -180,23 +120,35 @@ export default function NotificationCenter({
   // =====================================================
 
   useEffect(() => {
+    let cancelled = false;
 
-    fetchNotifications();
+    const loadAll = async () => {
+      try {
+        const [notifData, unreadData] = await Promise.all([
+          apiFetch("/api/notifications/"),
+          apiFetch("/api/notifications/unread-count/"),
+        ]);
+        if (cancelled) return;
+        setNotifications(Array.isArray(notifData) ? notifData : []);
+        setUnreadCount(unreadData?.unread_count || 0);
+      } catch (err) {
+        console.error("Notification sync error:", err);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
 
-    fetchUnreadCount();
+    void loadAll();
+    const interval = setInterval(() => {
+      void loadAll();
+    }, 5000);
 
-    const interval =
-      setInterval(() => {
-
-        fetchNotifications();
-
-        fetchUnreadCount();
-
-      }, 5000);
-
-    return () =>
+    return () => {
+      cancelled = true;
       clearInterval(interval);
-
+    };
   }, []);
 
   // =====================================================
